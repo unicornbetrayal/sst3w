@@ -2,6 +2,9 @@ const main = document.getElementById("main");
 const toastEl = document.getElementById("toast");
 let db = { people: [], meets: [], results: [] };
 let isAdmin = false;
+let captchaKey = null;
+let captchaScript;
+let captchaWidget;
 
 const SPLITS = [
   ["nether", "Nether enter"], ["bastion", "Bastion"], ["fortress", "Fortress"],
@@ -52,7 +55,7 @@ const meetById = (id) => db.meets.find((m) => m.id === id);
 
 function bestRuns(meetId) {
   const seen = new Set();
-  return db.results.filter((r) => r.meet_id === meetId && !seen.has(r.person_id) && seen.add(r.person_id));
+  return db.results.filter((r) => (!meetId || r.meet_id === meetId) && !seen.has(r.person_id) && seen.add(r.person_id));
 }
 
 function withRanks(runs) {
@@ -72,24 +75,33 @@ function avatar(username) {
   return html`<img src="https://mc-heads.net/avatar/${skin}/120" alt="" width="120" height="120" referrerpolicy="no-referrer">`;
 }
 
+function rankingTable(runs, showMeet) {
+  return html`<div class="table-wrap"><table>
+    <thead><tr><th class="num rank">#</th><th>Name</th><th class="num">Time</th>${showMeet && html`<th>Meet</th>`}<th>Date</th><th>MCSR Ranked</th></tr></thead>
+    <tbody>${withRanks(runs).map(({ run, rank }) => {
+      const p = personById(run.person_id);
+      return html`<tr><td class="num rank">${rank}</td>
+        <td>${personLink(p)} ${p.username && p.username !== p.name && html`<span class="user">${p.username}</span>`}</td>
+        <td class="num time">${runLink(run)}</td>
+        ${showMeet && html`<td><a href="/?meet=${run.meet_id}">${meetById(run.meet_id).name}</a></td>`}
+        <td class="nowrap">${formatDate(run.date)}</td><td>${videoLink(run)}</td></tr>`;
+    })}</tbody></table></div>`;
+}
+
+function recordsPage() {
+  const runs = bestRuns();
+  return html`<h1>Records</h1>
+    ${runs.length ? rankingTable(runs, true) : html`<p class="muted">No times yet.</p>`}`;
+}
+
 function leaderboardPage(params) {
   if (!db.meets.length) return html`<h1>Leaderboard</h1><p>No meets have been added yet.</p>`;
   const meet = meetById(Number(params.get("meet"))) ?? db.meets[0];
-  const rows = withRanks(bestRuns(meet.id));
+  const runs = bestRuns(meet.id);
   return html`
     <h1>Leaderboard</h1>
     <div class="filters"><label>Meet<select id="meet" autocomplete="off">${db.meets.map((m) => option(m.id, m.name, m === meet))}</select></label></div>
-    ${rows.length
-      ? html`<div class="table-wrap"><table>
-          <thead><tr><th class="num rank">#</th><th>Name</th><th class="num">Time</th><th>Date</th><th>MCSR Ranked</th></tr></thead>
-          <tbody>${rows.map(({ run, rank }) => {
-            const p = personById(run.person_id);
-            return html`<tr><td class="num rank">${rank}</td>
-              <td>${personLink(p)} ${p.username && p.username !== p.name && html`<span class="user">${p.username}</span>`}</td>
-              <td class="num time">${runLink(run)}</td>
-              <td class="nowrap">${formatDate(run.date)}</td><td>${videoLink(run)}</td></tr>`;
-          })}</tbody></table></div>`
-      : html`<p class="muted">No times at this meet yet.</p>`}`;
+    ${runs.length ? rankingTable(runs) : html`<p class="muted">No times at this meet yet.</p>`}`;
 }
 
 const searchBox = html`<label class="search">Search name or username<input type="search" id="search" autocomplete="off"></label>`;
@@ -159,6 +171,7 @@ function adminPage(params) {
     return html`<h1>Admin login</h1>
       <form data-form="login" class="narrow">
         <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+        ${captchaKey && html`<div id="captcha"></div>`}
         <p class="error" role="alert"></p>
         <div class="form-actions"><button class="primary">Log in</button></div>
       </form>`;
@@ -327,7 +340,14 @@ function toast(message) {
 
 const forms = {
   async login(form) {
-    await api("POST", "login", { password: form.password.value });
+    const captcha = form.elements["cf-turnstile-response"]?.value;
+    if (captchaKey && !captcha) throw new Error("Complete the captcha first.");
+    try {
+      await api("POST", "login", { password: form.password.value, captcha });
+    } catch (err) {
+      if (captchaWidget) turnstile.reset(captchaWidget);
+      throw err;
+    }
     isAdmin = true;
     show();
   },
@@ -468,12 +488,39 @@ document.addEventListener("change", (e) => {
   document.getElementById("meet").focus();
 });
 
+function loadCaptcha() {
+  captchaScript ??= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    script.onload = resolve;
+    script.onerror = () => {
+      captchaScript = undefined;
+      reject(new Error("The captcha didn't load. Refresh the page and try again."));
+    };
+    document.head.append(script);
+  });
+  return captchaScript;
+}
+
+async function showCaptcha() {
+  const box = document.getElementById("captcha");
+  if (!box) return;
+  try {
+    await loadCaptcha();
+    if (box.isConnected) captchaWidget = turnstile.render(box, { sitekey: captchaKey, theme: "light" });
+  } catch (err) {
+    if (box.isConnected) box.closest("form").querySelector(".error").textContent = err.message;
+  }
+}
+
 function show() {
+  if (captchaWidget) turnstile.remove(captchaWidget);
+  captchaWidget = undefined;
   const path = location.pathname.replace(/\/+$/, "") || "/";
   const params = new URLSearchParams(location.search);
   const profile = /^\/people\/([^/]+)$/.exec(path);
   const run = /^\/runs\/(\d+)$/.exec(path);
-  const pages = { "/": leaderboardPage, "/people": peoplePage, "/admin": adminPage };
+  const pages = { "/": leaderboardPage, "/records": recordsPage,"/people": peoplePage, "/admin": adminPage };
   main.innerHTML = profile
     ? personPage(profile[1])
     : run
@@ -485,6 +532,7 @@ function show() {
     if (href === path || (profile && href === "/people")) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
+  showCaptcha();
 }
 
 function go(href) {
@@ -500,6 +548,7 @@ addEventListener("popstate", show);
 try {
   const [, session] = await Promise.all([reload(), api("GET", "session")]);
   isAdmin = session.admin;
+  captchaKey = session.captcha;
   show();
 } catch (err) {
   main.innerHTML = html`<h1>Couldn't load the leaderboard</h1><p>${err.message}</p>`;

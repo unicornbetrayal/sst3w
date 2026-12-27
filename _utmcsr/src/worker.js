@@ -125,7 +125,9 @@ export class Leaderboard extends DurableObject {
 
     if (method === "GET" && !id) {
       if (resource === "data") return json(this.data());
-      if (resource === "session") return json({ admin: await this.isAdmin(request) });
+      if (resource === "session") {
+        return json({ admin: await this.isAdmin(request), captcha: this.env.TURNSTILE_SITE_KEY ?? null });
+      }
     }
     if (method === "GET") throw new ApiError(404, "Not found.");
 
@@ -182,11 +184,31 @@ export class Leaderboard extends DurableObject {
     return Boolean(key && this.one("SELECT 1 AS ok FROM sessions WHERE key = ? AND expires > ?", key, Date.now()));
   }
 
+  async checkCaptcha(token, ip) {
+    const { TURNSTILE_SITE_KEY: siteKey, TURNSTILE_SECRET_KEY: secret } = this.env;
+    if (!siteKey && !secret) return;
+    if (!siteKey || !secret) throw new ApiError(503, "The captcha needs both of its keys set in Cloudflare.");
+    if (typeof token !== "string" || !token) throw new ApiError(400, "Complete the captcha first.");
+    let result;
+    try {
+      const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ secret, response: token, remoteip: ip }),
+      });
+      result = await res.json();
+    } catch {
+      throw new ApiError(503, "Couldn't check the captcha. Please try again.");
+    }
+    if (!result.success) throw new ApiError(403, "The captcha check failed. Please try again.");
+  }
+
   async login(request, body) {
     const password = this.env.ADMIN_PASSWORD;
     if (!password) throw new ApiError(503, "No admin password has been set in Cloudflare yet.");
 
     const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+    await this.checkCaptcha(body.captcha, ip);
     const now = Date.now();
     const [given, actual] = await Promise.all([sha256(String(body.password ?? "")), sha256(password)]);
 
