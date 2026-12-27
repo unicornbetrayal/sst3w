@@ -161,7 +161,7 @@ function runPage(id) {
           <tbody>${splits.map(([key, label]) => html`<tr><td>${label}</td><td class="num">${formatTime(run.splits[key])}</td></tr>`)}
             <tr><td>Finish</td><td class="num time">${formatTime(run.ms)}</td></tr></tbody>
         </table></div>`
-      : html`<p class="muted">No splits for this run.</p>`}`;
+      : html`<p class="muted">No splits were inputted for this run</p>`}`;
 }
 
 const ADMIN_TABS =[["times", "Times"], ["import", "Import people"], ["people", "People"], ["meets", "Meets"]];
