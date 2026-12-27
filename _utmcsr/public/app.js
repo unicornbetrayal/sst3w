@@ -77,7 +77,7 @@ function avatar(username) {
 
 function rankingTable(runs, showMeet) {
   return html`<div class="table-wrap"><table>
-    <thead><tr><th class="num rank">#</th><th>Name</th><th class="num">Time</th>${showMeet && html`<th>Meet</th>`}<th>Date</th><th>MCSR Ranked</th></tr></thead>
+    <thead><tr><th class="num rank">#</th><th>Name</th><th class="num">Time</th>${showMeet && html`<th>Meet</th>`}<th>Date</th><th>MCSR Ranked Match Link</th></tr></thead>
     <tbody>${withRanks(runs).map(({ run, rank }) => {
       const p = personById(run.person_id);
       return html`<tr><td class="num rank">${rank}</td>
@@ -135,7 +135,7 @@ function personPage(id) {
       const { rank } = withRanks(bestRuns(m.id)).find((x) => x.run.person_id === id);
       return html`<h3><a href="/?meet=${m.id}">${m.name}</a> <span class="user">Rank ${rank}</span></h3>
         <div class="table-wrap"><table>
-          <thead><tr><th>Date</th><th class="num">Time</th><th>MCSR Ranked</th></tr></thead>
+          <thead><tr><th>Date</th><th class="num">Time</th><th>MCSR Ranked Match Link</th></tr></thead>
           <tbody>${runs.filter((r) => r.meet_id === m.id).map((r) => html`<tr><td class="nowrap">${formatDate(r.date)}</td>
             <td class="num time">${runLink(r)}</td><td>${videoLink(r)}</td></tr>`)}</tbody>
         </table></div>`;
@@ -150,7 +150,7 @@ function runPage(id) {
   return html`
     <h1>${formatTime(run.ms)}</h1>
     <div class="table-wrap"><table>
-      <thead><tr><th>Name</th><th>Meet</th><th>Date</th><th>MCSR Ranked</th></tr></thead>
+      <thead><tr><th>Name</th><th>Meet</th><th>Date</th><th>MCSR Ranked Match Link</th></tr></thead>
       <tbody><tr><td>${personLink(personById(run.person_id))}</td><td><a href="/?meet=${meet.id}">${meet.name}</a></td>
         <td class="nowrap">${formatDate(run.date)}</td><td>${videoLink(run)}</td></tr></tbody>
     </table></div>
