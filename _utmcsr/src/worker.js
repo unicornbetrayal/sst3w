@@ -305,9 +305,9 @@ export class Leaderboard extends DurableObject {
     if (Number.isNaN(+parsed) || parsed.toISOString().slice(0, 10) !== date) {
       throw new ApiError(400, "That date isn't valid.");
     }
-    const video = text(body.video, "Video link", 300);
+    const video = text(body.video, "Match link", 300);
     if (video && !(/^https?:\/\//i.test(video) && URL.canParse(video))) {
-      throw new ApiError(400, "The video link must start with https://");
+      throw new ApiError(400, "The match link must start with https://");
     }
     const splits = JSON.stringify(splitTimes(body.splits, ms));
     const values = [body.person_id, Number(body.meet_id), ms, date, video, splits];

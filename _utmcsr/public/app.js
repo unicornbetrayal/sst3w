@@ -65,7 +65,7 @@ function withRanks(runs) {
 
 const personLink = (p) => html`<a href="/people/${p.id}">${p.name}</a>`;
 const runLink = (r) => html`<a href="/runs/${r.id}">${formatTime(r.ms)}</a>`;
-const videoLink =(r) => r.video && html`<a href="${r.video}" target="_blank" rel="noopener noreferrer">Watch</a>`;
+const videoLink =(r) => r.video && html`<a href="${r.video}" target="_blank" rel="noopener noreferrer">View match</a>`;
 
 function avatar(username) {
   const skin = /^\w{2,16}$/.test(username) ? username : "MHF_Steve";
@@ -81,7 +81,7 @@ function leaderboardPage(params) {
     <div class="filters"><label>Meet<select id="meet" autocomplete="off">${db.meets.map((m) => option(m.id, m.name, m === meet))}</select></label></div>
     ${rows.length
       ? html`<div class="table-wrap"><table>
-          <thead><tr><th class="num rank">#</th><th>Name</th><th class="num">Time</th><th>Date</th><th>Video</th></tr></thead>
+          <thead><tr><th class="num rank">#</th><th>Name</th><th class="num">Time</th><th>Date</th><th>MCSR Ranked</th></tr></thead>
           <tbody>${rows.map(({ run, rank }) => {
             const p = personById(run.person_id);
             return html`<tr><td class="num rank">${rank}</td>
@@ -123,7 +123,7 @@ function personPage(id) {
       const { rank } = withRanks(bestRuns(m.id)).find((x) => x.run.person_id === id);
       return html`<h3><a href="/?meet=${m.id}">${m.name}</a> <span class="user">Rank ${rank}</span></h3>
         <div class="table-wrap"><table>
-          <thead><tr><th>Date</th><th class="num">Time</th><th>Video</th></tr></thead>
+          <thead><tr><th>Date</th><th class="num">Time</th><th>MCSR Ranked</th></tr></thead>
           <tbody>${runs.filter((r) => r.meet_id === m.id).map((r) => html`<tr><td class="nowrap">${formatDate(r.date)}</td>
             <td class="num time">${runLink(r)}</td><td>${videoLink(r)}</td></tr>`)}</tbody>
         </table></div>`;
@@ -138,7 +138,7 @@ function runPage(id) {
   return html`
     <h1>${formatTime(run.ms)}</h1>
     <div class="table-wrap"><table>
-      <thead><tr><th>Name</th><th>Meet</th><th>Date</th><th>Video</th></tr></thead>
+      <thead><tr><th>Name</th><th>Meet</th><th>Date</th><th>MCSR Ranked</th></tr></thead>
       <tbody><tr><td>${personLink(personById(run.person_id))}</td><td><a href="/?meet=${meet.id}">${meet.name}</a></td>
         <td class="nowrap">${formatDate(run.date)}</td><td>${videoLink(run)}</td></tr></tbody>
     </table></div>
@@ -191,7 +191,7 @@ function adminTimes(params) {
         <label>Meet<select name="meet_id" required>${db.meets.map((m) => option(m.id, m.name, m.id === v.meet_id))}</select></label>
         <label>Time<input name="time" required autocomplete="off" placeholder="12:34.567" value="${editing && formatTime(editing.ms)}"></label>
         <label>Date<input type="date" name="date" required value="${v.date}"></label>
-        <label>Video link (optional)<input type="url" name="video" maxlength="300" autocomplete="off" placeholder="https://" value="${editing?.video}"></label>
+        <label>MCSR Ranked match link (optional)<input type="url" name="video" maxlength="300" autocomplete="off" placeholder="https://mcsrranked.com/" value="${editing?.video}"></label>
       </div>
       <h3>Splits (optional)</h3>
       <div class="grid">${SPLITS.map(([key, label]) => html`<label>${label}<input name="split_${key}" autocomplete="off"
