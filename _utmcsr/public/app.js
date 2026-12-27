@@ -3,6 +3,11 @@ const toastEl = document.getElementById("toast");
 let db = { people: [], meets: [], results: [] };
 let isAdmin = false;
 
+const SPLITS = [
+  ["nether", "Nether enter"], ["bastion", "Bastion"], ["fortress", "Fortress"],
+  ["blind", "Blind"], ["stronghold", "Stronghold enter"], ["end", "End enter"],
+];
+
 class Safe {
   constructor(s) { this.s = s; }
   toString() { return this.s; }
@@ -59,7 +64,8 @@ function withRanks(runs) {
 }
 
 const personLink = (p) => html`<a href="/people/${p.id}">${p.name}</a>`;
-const videoLink = (r) => r.video && html`<a href="${r.video}" target="_blank" rel="noopener noreferrer">Watch</a>`;
+const runLink = (r) => html`<a href="/runs/${r.id}">${formatTime(r.ms)}</a>`;
+const videoLink =(r) => r.video && html`<a href="${r.video}" target="_blank" rel="noopener noreferrer">Watch</a>`;
 
 function avatar(username) {
   const skin = /^\w{2,16}$/.test(username) ? username : "MHF_Steve";
@@ -80,7 +86,7 @@ function leaderboardPage(params) {
             const p = personById(run.person_id);
             return html`<tr><td class="num rank">${rank}</td>
               <td>${personLink(p)} ${p.username && p.username !== p.name && html`<span class="user">${p.username}</span>`}</td>
-              <td class="num time">${formatTime(run.ms)}</td>
+              <td class="num time">${runLink(run)}</td>
               <td class="nowrap">${formatDate(run.date)}</td><td>${videoLink(run)}</td></tr>`;
           })}</tbody></table></div>`
       : html`<p class="muted">No times at this meet yet.</p>`}`;
@@ -119,12 +125,34 @@ function personPage(id) {
         <div class="table-wrap"><table>
           <thead><tr><th>Date</th><th class="num">Time</th><th>Video</th></tr></thead>
           <tbody>${runs.filter((r) => r.meet_id === m.id).map((r) => html`<tr><td class="nowrap">${formatDate(r.date)}</td>
-            <td class="num time">${formatTime(r.ms)}</td><td>${videoLink(r)}</td></tr>`)}</tbody>
+            <td class="num time">${runLink(r)}</td><td>${videoLink(r)}</td></tr>`)}</tbody>
         </table></div>`;
     })}`;
 }
 
-const ADMIN_TABS = [["times", "Times"], ["import", "Import people"], ["people", "People"], ["meets", "Meets"]];
+function runPage(id) {
+  const run = db.results.find((r) => r.id === Number(id));
+  if (!run) return html`<h1>Run not found</h1><p><a href="/">Go to the leaderboard</a></p>`;
+  const meet = meetById(run.meet_id);
+  const splits = SPLITS.filter(([key]) => run.splits[key]).sort(([a], [b]) => run.splits[a] - run.splits[b]);
+  return html`
+    <h1>${formatTime(run.ms)}</h1>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Meet</th><th>Date</th><th>Video</th></tr></thead>
+      <tbody><tr><td>${personLink(personById(run.person_id))}</td><td><a href="/?meet=${meet.id}">${meet.name}</a></td>
+        <td class="nowrap">${formatDate(run.date)}</td><td>${videoLink(run)}</td></tr></tbody>
+    </table></div>
+    <h2>Splits</h2>
+    ${splits.length
+      ? html`<div class="table-wrap"><table>
+          <thead><tr><th>Split</th><th class="num">Time</th></tr></thead>
+          <tbody>${splits.map(([key, label]) => html`<tr><td>${label}</td><td class="num">${formatTime(run.splits[key])}</td></tr>`)}
+            <tr><td>Finish</td><td class="num time">${formatTime(run.ms)}</td></tr></tbody>
+        </table></div>`
+      : html`<p class="muted">No splits for this run.</p>`}`;
+}
+
+const ADMIN_TABS =[["times", "Times"], ["import", "Import people"], ["people", "People"], ["meets", "Meets"]];
 
 function adminPage(params) {
   if (!isAdmin) {
@@ -165,6 +193,9 @@ function adminTimes(params) {
         <label>Date<input type="date" name="date" required value="${v.date}"></label>
         <label>Video link (optional)<input type="url" name="video" maxlength="300" autocomplete="off" placeholder="https://" value="${editing?.video}"></label>
       </div>
+      <h3>Splits (optional)</h3>
+      <div class="grid">${SPLITS.map(([key, label]) => html`<label>${label}<input name="split_${key}" autocomplete="off"
+        value="${editing?.splits[key] && formatTime(editing.splits[key])}"></label>`)}</div>
       <p class="error" role="alert"></p>
       <div class="form-actions"><button class="primary">${editing ? "Save changes" : "Add time"}</button>
         ${editing && html`<a class="button" href="/admin?tab=times">Cancel</a>`}</div>
@@ -176,7 +207,7 @@ function adminTimes(params) {
         <tbody>${newest.map((r) => {
           const p = personById(r.person_id);
           return html`<tr data-search="${`${p.name} ${p.username}`.toLowerCase()}"><td>${personLink(p)}</td><td>${meetById(r.meet_id).name}</td>
-            <td class="num time">${formatTime(r.ms)}</td><td class="nowrap">${formatDate(r.date)}</td>
+            <td class="num time">${runLink(r)}</td><td class="nowrap">${formatDate(r.date)}</td>
             <td class="actions"><button type="button" data-action="edit-result" data-id="${r.id}">Edit</button>
               <button type="button" class="danger" data-action="delete-result" data-id="${r.id}">Delete</button></td></tr>`;
         })}</tbody></table></div><p class="muted" id="no-match" hidden>Nobody matches that search.</p>`
@@ -306,9 +337,19 @@ const forms = {
       form.time.focus();
       throw new Error("Enter the time like 12:34.567 or 1:02:03.");
     }
+    const splits = {};
+    for (const [key, label] of SPLITS) {
+      const input = form.elements[`split_${key}`];
+      if (!input.value.trim()) continue;
+      splits[key] = parseTime(input.value);
+      if (!splits[key]) {
+        input.focus();
+        throw new Error(`Enter ${label} like 2:34 or 2:34.567.`);
+      }
+    }
     const entry = { person_id: form.person_id.value, meet_id: Number(form.meet_id.value), date: form.date.value };
     const id = form.dataset.id;
-    await api(id ? "PUT" : "POST", id ? `results/${id}` : "results", { ...entry, ms, video: form.video.value });
+    await api(id ? "PUT" : "POST", id ? `results/${id}` : "results", { ...entry, ms, splits, video: form.video.value });
     if (!id) lastEntry = { meet_id: entry.meet_id, date: entry.date };
     await reload();
     go("/admin?tab=times");
@@ -431,9 +472,12 @@ function show() {
   const path = location.pathname.replace(/\/+$/, "") || "/";
   const params = new URLSearchParams(location.search);
   const profile = /^\/people\/([^/]+)$/.exec(path);
+  const run = /^\/runs\/(\d+)$/.exec(path);
   const pages = { "/": leaderboardPage, "/people": peoplePage, "/admin": adminPage };
   main.innerHTML = profile
     ? personPage(profile[1])
+    : run
+    ? runPage(run[1])
     : pages[path]?.(params) ?? html`<h1>Page not found</h1><p><a href="/">Go to the leaderboard</a></p>`;
   document.title = path === "/" ? "UTMCSR" : `${main.querySelector("h1").textContent} | UTMCSR`;
   for (const a of document.querySelectorAll(".site-header nav a")) {

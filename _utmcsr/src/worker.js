@@ -6,6 +6,7 @@ const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const MAX_BODY = 512 * 1024;
 const MAX_IMPORT = 1000;
 const FIRST_MEET = "Meet 1";
+const SPLITS = ["nether", "bastion", "fortress", "blind", "stronghold", "end"];
 
 export default {
   async fetch(request, env) {
@@ -46,6 +47,21 @@ function person(body) {
   return { name, username };
 }
 
+function splitTimes(input, finish) {
+  const splits = {};
+  for (const key of SPLITS) {
+    const ms = input?.[key];
+    if (ms == null) continue;
+    if (!Number.isSafeInteger(ms) || ms <= 0) throw new ApiError(400, "One of the splits isn't a valid time.");
+    if (ms > finish) throw new ApiError(400, "Splits can't be later than the finish time.");
+    splits[key] = ms;
+  }
+  const times = Object.values(splits);
+  if (splits.nether > Math.min(...times)) throw new ApiError(400, "Nether enter has to be the first split.");
+  if (splits.end < Math.max(...times)) throw new ApiError(400, "End enter has to be the last split before the finish.");
+  return splits;
+}
+
 function idPrefix(name) {
   const words = name
     .normalize("NFD")
@@ -77,6 +93,9 @@ export class Leaderboard extends DurableObject {
         CREATE TABLE IF NOT EXISTS sessions (key TEXT PRIMARY KEY, expires INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS failed_logins (ip TEXT NOT NULL, at INTEGER NOT NULL);
       `);
+      if (!this.sql.exec("SELECT * FROM results LIMIT 0").columnNames.includes("splits")) {
+        this.sql.exec("ALTER TABLE results ADD COLUMN splits TEXT NOT NULL DEFAULT '{}'");
+      }
       if (!(await ctx.storage.get("seeded"))) {
         this.sql.exec("INSERT INTO meets (name) VALUES (?)", FIRST_MEET);
         await ctx.storage.put("seeded", true);
@@ -148,7 +167,8 @@ export class Leaderboard extends DurableObject {
     return {
       people: this.sql.exec("SELECT * FROM people ORDER BY name COLLATE NOCASE").toArray(),
       meets: this.sql.exec("SELECT * FROM meets ORDER BY id DESC").toArray(),
-      results: this.sql.exec("SELECT * FROM results ORDER BY ms, date, id").toArray(),
+      results: this.sql.exec("SELECT * FROM results ORDER BY ms, date, id").toArray()
+        .map((r) => ({ ...r, splits: JSON.parse(r.splits) })),
     };
   }
 
@@ -289,15 +309,16 @@ export class Leaderboard extends DurableObject {
     if (video && !(/^https?:\/\//i.test(video) && URL.canParse(video))) {
       throw new ApiError(400, "The video link must start with https://");
     }
-    const values = [body.person_id, Number(body.meet_id), ms, date, video];
+    const splits = JSON.stringify(splitTimes(body.splits, ms));
+    const values = [body.person_id, Number(body.meet_id), ms, date, video, splits];
     if (id) {
       this.sql.exec(
-        "UPDATE results SET person_id = ?, meet_id = ?, ms = ?, date = ?, video = ? WHERE id = ?",
+        "UPDATE results SET person_id = ?, meet_id = ?, ms = ?, date = ?, video = ?, splits = ? WHERE id = ?",
         ...values, Number(id),
       );
     } else {
       this.sql.exec(
-        "INSERT INTO results (person_id, meet_id, ms, date, video) VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO results (person_id, meet_id, ms, date, video, splits) VALUES (?, ?, ?, ?, ?, ?)",
         ...values,
       );
     }
