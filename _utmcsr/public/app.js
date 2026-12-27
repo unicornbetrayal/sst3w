@@ -58,7 +58,7 @@ function withRanks(runs) {
   });
 }
 
-const personLink = (p) => html`<a href="/persons/${p.id}">${p.name}</a>`;
+const personLink = (p) => html`<a href="/people/${p.id}">${p.name}</a>`;
 const videoLink = (r) => r.video && html`<a href="${r.video}" target="_blank" rel="noopener noreferrer">Watch</a>`;
 
 function avatar(id, size = 120) {
@@ -102,9 +102,9 @@ function leaderboardPage(params) {
 
 const searchBox = html`<label class="search">Search name or username<input type="search" id="search" autocomplete="off"></label>`;
 
-function personsPage() {
+function peoplePage() {
   const runs = (p) => db.results.filter((r) => r.person_id === p.id).length;
-  return html`<h1>Persons</h1>
+  return html`<h1>People</h1>
     ${db.people.length
       ? html`${searchBox}<div class="table-wrap"><table>
           <thead><tr><th>Name</th><th>Username</th><th class="num">Runs</th></tr></thead>
@@ -116,7 +116,7 @@ function personsPage() {
 
 function personPage(id) {
   const p = personById(id);
-  if (!p) return html`<h1>Person not found</h1><p><a href="/persons">See everyone</a></p>`;
+  if (!p) return html`<h1>Person not found</h1><p><a href="/people">See everyone</a></p>`;
   const runs = db.results.filter((r) => r.person_id === id);
   const meets = db.meets.filter((m) => runs.some((r) => r.meet_id === m.id));
   return html`
@@ -444,15 +444,15 @@ document.addEventListener("change", (e) => {
 function show() {
   const path = location.pathname.replace(/\/+$/, "") || "/";
   const params = new URLSearchParams(location.search);
-  const profile = /^\/persons\/([^/]+)$/.exec(path);
-  const pages = { "/": leaderboardPage, "/persons": personsPage, "/admin": adminPage };
+  const profile = /^\/people\/([^/]+)$/.exec(path);
+  const pages = { "/": leaderboardPage, "/people": peoplePage, "/admin": adminPage };
   main.innerHTML = profile
     ? personPage(profile[1])
     : pages[path]?.(params) ?? html`<h1>Page not found</h1><p><a href="/">Go to the leaderboard</a></p>`;
   document.title = path === "/" ? "UTMCSR" : `${main.querySelector("h1").textContent} | UTMCSR`;
   for (const a of document.querySelectorAll(".site-header nav a")) {
     const href = a.getAttribute("href");
-    if (href === path || (profile && href === "/persons")) a.setAttribute("aria-current", "page");
+    if (href === path || (profile && href === "/people")) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
 }

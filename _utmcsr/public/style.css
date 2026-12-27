@@ -1,11 +1,14 @@
+@font-face { font-family: Minecraft; src: url("/fonts/minecraft.otf") format("opentype"); font-display: swap; }
+
 body { margin: 0; background: #fff; color: #222; font: 16px/1.5 Verdana, Arial, sans-serif; }
 .container { max-width: 800px; margin: 0 auto; padding: 0 16px; }
 main { padding-bottom: 40px !important; }
 main:focus { outline: none; }
 
-h1 { font-size: 26px; margin: 24px 0 12px; }
-h2 { font-size: 20px; margin: 28px 0 8px; }
-h3 { font-size: 16px; margin: 20px 0 8px; }
+h1, h2, h3, .brand { font-family: Minecraft, Verdana, Arial, sans-serif; font-weight: normal; }
+h1 { font-size: 32px; margin: 24px 0 12px; }
+h2 { font-size: 24px; margin: 28px 0 8px; }
+h3 { font-size: 18px; margin: 20px 0 8px; }
 a { color: #1a5fb4; }
 .muted, .user, .hint { color: #666; }
 .user, .hint { font-size: 14px; }
@@ -13,7 +16,7 @@ a { color: #1a5fb4; }
 .site-header { background: #2f6b2f; }
 .site-header .container { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; padding-top: 10px; padding-bottom: 10px; }
 .site-header a { color: #fff; }
-.brand { font-size: 22px; font-weight: bold; text-decoration: none; }
+.brand { font-size: 28px; text-decoration: none; }
 nav a { display: inline-block; padding: 4px 0; margin-right: 14px; }
 a[aria-current] { font-weight: bold; text-decoration: none; }
 .admin-tabs { margin-top: 12px; }
