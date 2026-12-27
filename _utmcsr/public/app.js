@@ -61,23 +61,9 @@ function withRanks(runs) {
 const personLink = (p) => html`<a href="/people/${p.id}">${p.name}</a>`;
 const videoLink = (r) => r.video && html`<a href="${r.video}" target="_blank" rel="noopener noreferrer">Watch</a>`;
 
-function avatar(id, size = 120) {
-  let h = 2166136261;
-  for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  const next = () => ((h = Math.imul(h ^ (h >>> 15), 2246822519) + 1) >>> 0) / 4294967296;
-  const pick = (list) => list[Math.floor(next() * list.length)];
-  const skin = pick(["#f1c9a5", "#d9a47a", "#b57f50", "#8a5a36", "#5e3b23"]);
-  const hair = pick(["#2b1d14", "#5a3a1e", "#a8702a", "#d9b44a", "#7a2e1d", "#3c4650", "#3f7a3a", "#2f6f9f"]);
-  const eye = pick(["#2f5fa8", "#3b7d3a", "#5b3a86", "#4a3222"]);
-  const cells = [];
-  const px = (x, y, fill, w = 1) => cells.push(html`<rect x="${x}" y="${y}" width="${w}" height="1" fill="${fill}"/>`);
-  px(0, 0, hair, 8);
-  px(0, 1, hair, 8);
-  for (let x = 0; x < 8; x++) if (x === 0 || x === 7 || next() < 0.35) px(x, 2, hair);
-  px(1, 4, "#fff"); px(2, 4, eye); px(5, 4, eye); px(6, 4, "#fff");
-  px(3, 5, "#00000026", 2);
-  px(2, 6, "#0000004d", 4);
-  return html`<svg class="avatar" width="${size}" height="${size}" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><rect width="8" height="8" fill="${skin}"/>${cells}</svg>`;
+function avatar(username) {
+  const skin = /^\w{2,16}$/.test(username) ? username : "MHF_Steve";
+  return html`<img src="https://mc-heads.net/avatar/${skin}/120" alt="" width="120" height="120" referrerpolicy="no-referrer">`;
 }
 
 function leaderboardPage(params) {
@@ -120,7 +106,7 @@ function personPage(id) {
   const runs = db.results.filter((r) => r.person_id === id);
   const meets = db.meets.filter((m) => runs.some((r) => r.meet_id === m.id));
   return html`
-    <div class="profile-head">${avatar(p.id)}<h1>${p.name}</h1></div>
+    <div class="profile-head">${avatar(p.username)}<h1>${p.name}</h1></div>
     <div class="table-wrap"><table class="summary">
       <thead><tr><th>Username</th><th>Runs</th></tr></thead>
       <tbody><tr><td>${p.username || "Not set"}</td><td>${runs.length}</td></tr></tbody>
