@@ -62,7 +62,7 @@ function splitTimes(input, finish) {
   return splits;
 }
 
-function idPrefix(name) {
+function idPrefix(name, year) {
   const words = name
     .normalize("NFD")
     .toUpperCase()
@@ -71,8 +71,7 @@ function idPrefix(name) {
     .filter(Boolean);
   const last = words.length ? words[words.length - 1] : "";
   const first = words.length > 1 ? words[0] : "";
-  const letters = (last.slice(0, 4) + first).padEnd(6, "X").slice(0, 6);
-  return `${new Date().getUTCFullYear()}${letters}`;
+  return year + (last + first).slice(0, 4).padEnd(4, "X");
 }
 
 export class Leaderboard extends DurableObject {
@@ -96,6 +95,7 @@ export class Leaderboard extends DurableObject {
       if (!this.sql.exec("SELECT * FROM results LIMIT 0").columnNames.includes("splits")) {
         this.sql.exec("ALTER TABLE results ADD COLUMN splits TEXT NOT NULL DEFAULT '{}'");
       }
+      ctx.storage.transactionSync(() => this.shortenIds());
       if (!(await ctx.storage.get("seeded"))) {
         this.sql.exec("INSERT INTO meets (name) VALUES (?)", FIRST_MEET);
         await ctx.storage.put("seeded", true);
@@ -105,6 +105,24 @@ export class Leaderboard extends DurableObject {
 
   one(query, ...args) {
     return this.sql.exec(query, ...args).toArray()[0];
+  }
+
+  newId(name, year = String(new Date().getUTCFullYear())) {
+    const prefix = idPrefix(name, year);
+    let n = 1;
+    const id = () => prefix + String(n).padStart(2, "0");
+    while (this.one("SELECT 1 AS taken FROM people WHERE id = ?", id())) n++;
+    return id();
+  }
+
+  shortenIds() {
+    for (const p of this.sql.exec("SELECT * FROM people ORDER BY rowid").toArray()) {
+      if (!/^\d{4}[A-Z]{6}\d+$/.test(p.id)) continue;
+      const id = this.newId(p.name, p.id.slice(0, 4));
+      this.sql.exec("INSERT INTO people VALUES (?, ?, ?)", id, p.name, p.username);
+      this.sql.exec("UPDATE results SET person_id = ? WHERE person_id = ?", id, p.id);
+      this.sql.exec("DELETE FROM people WHERE id = ?", p.id);
+    }
   }
 
   async fetch(request) {
@@ -258,11 +276,7 @@ export class Leaderboard extends DurableObject {
         skipped.push(p.name);
         continue;
       }
-      const prefix = idPrefix(p.name);
-      let n = 1;
-      const makeId = () => prefix + String(n).padStart(2, "0");
-      while (this.one("SELECT 1 AS taken FROM people WHERE id = ?", makeId())) n++;
-      this.sql.exec("INSERT INTO people VALUES (?, ?, ?)", makeId(), p.name, p.username);
+      this.sql.exec("INSERT INTO people VALUES (?, ?, ?)", this.newId(p.name), p.name, p.username);
       added++;
     }
     return { added, skipped };
