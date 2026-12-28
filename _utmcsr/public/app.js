@@ -527,7 +527,7 @@ function show() {
     ? runPage(run[1])
     : pages[path]?.(params) ?? html`<h1>Page not found</h1><p><a href="/">Go to the leaderboard</a></p>`;
   document.title = path === "/" ? "UTMCSR" : `${main.querySelector("h1").textContent} | UTMCSR`;
-  for (const a of document.querySelectorAll(".site-header nav a")) {
+  for (const a of document.querySelectorAll(".site-header nav a, .site-footer a")) {
     const href = a.getAttribute("href");
     if (href === path || (profile && href === "/people")) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");

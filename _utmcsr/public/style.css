@@ -15,7 +15,7 @@
   --toast: #e4e4e4; --toast-text: #222;
 }
 
-body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 Verdana, Arial, sans-serif; }
+body { min-height: 100vh; margin: 0;background: var(--bg); color: var(--text); font: 16px/1.5 Verdana, Arial, sans-serif; }
 .container { max-width: 800px; margin: 0 auto; padding: 0 16px; }
 main { padding-bottom: 40px !important; }
 main:focus { outline: none; }
@@ -33,9 +33,15 @@ a { color: var(--link); }
 .site-header a { color: #fff; }
 .brand { font-size: 28px; text-decoration: none; }
 nav a { display: inline-block; padding: 4px 0; margin-right: 14px; }
+nav .icon { width: 20px; height: 20px; margin-right: 6px; vertical-align: -4px; }
 a[aria-current] { font-weight: bold; text-decoration: none; }
 .admin-tabs { margin-top: 12px; }
 .admin-tabs a[aria-current] { color: inherit; }
+
+/* sticky + top: 100vh keeps the footer at the bottom of the window on short pages */
+.site-footer { position: sticky; top: 100vh; border-top: 1px solid var(--border); font-size: 14px; }
+.site-footer nav { padding-top: 8px; padding-bottom: 8px; }
+.site-footer a { color: var(--muted); }
 
 .filters, .profile-head { margin: 16px 0; }
 .table-wrap { overflow-x: auto; }
