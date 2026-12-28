@@ -1,6 +1,21 @@
 @font-face { font-family: Minecraft; src: url("/fonts/minecraft.otf") format("opentype"); font-display: swap; }
 
-body { margin: 0; background: #fff; color: #222; font: 16px/1.5 Verdana, Arial, sans-serif; }
+:root {
+  color-scheme: light;
+  --bg: #fff; --text: #222; --muted: #666; --link: #1a5fb4; --danger: #b00020;
+  --border: #ccc; --th: #e8efe8; --stripe: #f7f7f7;
+  --field: #fff; --field-border: #999; --button: #eee; --button-hover: #ddd;
+  --toast: #222; --toast-text: #fff;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #181a18; --text: #e4e4e4; --muted: #a3a3a3; --link: #8ab8f5; --danger: #ff8a94;
+  --border: #444; --th: #2a352a; --stripe: #212421;
+  --field: #242624; --field-border: #777; --button: #333; --button-hover: #444;
+  --toast: #e4e4e4; --toast-text: #222;
+}
+
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 Verdana, Arial, sans-serif; }
 .container { max-width: 800px; margin: 0 auto; padding: 0 16px; }
 main { padding-bottom: 40px !important; }
 main:focus { outline: none; }
@@ -9,11 +24,11 @@ h1, h2, h3, .brand { font-family: Minecraft, Verdana, Arial, sans-serif; font-we
 h1 { font-size: 32px; margin: 24px 0 12px; }
 h2 { font-size: 24px; margin: 28px 0 8px; }
 h3 { font-size: 18px; margin: 20px 0 8px; }
-a { color: #1a5fb4; }
-.muted, .user, .hint { color: #666; }
+a { color: var(--link); }
+.muted, .user, .hint { color: var(--muted); }
 .user, .hint { font-size: 14px; }
 
-.site-header { background: #2f6b2f; }
+.site-header { position: relative; background: #2f6b2f; }
 .site-header .container { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; padding-top: 10px; padding-bottom: 10px; }
 .site-header a { color: #fff; }
 .brand { font-size: 28px; text-decoration: none; }
@@ -25,9 +40,9 @@ a[aria-current] { font-weight: bold; text-decoration: none; }
 .filters, .profile-head { margin: 16px 0; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 15px; }
-th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
-th { background: #e8efe8; }
-tbody tr:nth-child(even) { background: #f7f7f7; }
+th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+th { background: var(--th); }
+tbody tr:nth-child(even) { background: var(--stripe); }
 .num { text-align: right; white-space: nowrap; }
 .rank { width: 32px; }
 .time { font-weight: bold; }
@@ -37,15 +52,19 @@ tbody tr:nth-child(even) { background: #f7f7f7; }
 form label, .search { display: block; margin: 10px 0; }
 label > input, label > select, label > textarea { display: block; width: 320px; max-width: 100%; box-sizing: border-box; margin-top: 2px; }
 label > textarea { width: 100%; height: 170px; }
-input, select, textarea, button { font: inherit; padding: 5px 8px; border: 1px solid #999; border-radius: 3px; background: #fff; color: inherit; }
-button { background: #eee; cursor: pointer; }
-button:hover { background: #ddd; }
+input, select, textarea, button { font: inherit; padding: 5px 8px; border: 1px solid var(--field-border); border-radius: 3px; background: var(--field); color: inherit; }
+button { background: var(--button); cursor: pointer; }
+button:hover { background: var(--button-hover); }
 button.primary { background: #2f6b2f; border-color: #2f6b2f; color: #fff; }
 button.primary:hover { background: #245324; }
 button:disabled { opacity: 0.5; cursor: default; }
 .actions button { padding: 2px 8px; font-size: 14px; }
-.danger, .error { color: #b00020; }
+.danger, .error { color: var(--danger); }
 .error:empty { display: none; }
 
-#toast { position: fixed; bottom: 16px; left: 16px; right: 16px; width: fit-content; background: #222; color: #fff; padding: 8px 14px; border-radius: 3px; }
+#theme-toggle { position: absolute; top: 12px; right: 16px; width: 38px; height: 38px; padding: 0; border-color: #fff; background: transparent; color: #fff; font-size: 20px; line-height: 1; }
+#theme-toggle:hover { background: #245324; }
+@media (max-width: 920px) { .site-header .container { padding-right: 70px; } }
+
+#toast { position: fixed; bottom: 16px; left: 16px; right: 16px; width: fit-content; background: var(--toast); color: var(--toast-text); padding: 8px 14px; border-radius: 3px; }
 #toast:empty { display: none; }

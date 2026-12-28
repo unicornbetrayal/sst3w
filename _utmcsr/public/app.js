@@ -507,7 +507,7 @@ async function showCaptcha() {
   if (!box) return;
   try {
     await loadCaptcha();
-    if (box.isConnected) captchaWidget = turnstile.render(box, { sitekey: captchaKey, theme: "light" });
+    if (box.isConnected) captchaWidget = turnstile.render(box, { sitekey: captchaKey, theme: document.documentElement.dataset.theme });
   } catch (err) {
     if (box.isConnected) box.closest("form").querySelector(".error").textContent = err.message;
   }
