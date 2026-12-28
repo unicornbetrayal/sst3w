@@ -232,7 +232,7 @@ function adminImport() {
     <form data-form="import">
       <h2>Import people</h2>
       <p>One person per line, as <strong>name, username</strong>. You can also paste two columns straight from a spreadsheet. Anyone already in the club is skipped.</p>
-      <label>People<textarea name="people" placeholder="Alex Smith, alexruns&#10;Sam Lee, samlee_mc" spellcheck="false"></textarea></label>
+      <label>People<textarea name="people" placeholder="Alex Siauw, Lukury&#10;Jonathan Truchot, boba7" spellcheck="false"></textarea></label>
       <p class="hint">A line with just one thing on it is used as the name.</p>
       <div id="preview" aria-live="polite"></div>
       <p class="error" role="alert"></p>
